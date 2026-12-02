@@ -2,6 +2,8 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [7.37.7](https://github.com/quintype/quintype-node-framework/compare/v7.37.6...v7.37.7) (2026-12-02)
+
 ### [7.37.6](https://github.com/quintype/quintype-node-framework/compare/v7.37.5...v7.37.6) (2026-10-29)
 
 ### [7.37.5](https://github.com/quintype/quintype-node-framework/compare/v7.37.4...v7.37.5) (2026-10-23)
