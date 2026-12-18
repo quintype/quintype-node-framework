@@ -5,7 +5,7 @@ const isEmpty = require("lodash/isEmpty");
 const cloneDeep = require("lodash/cloneDeep");
 const merge = require("lodash/merge");
 const { Story, AmpConfig } = require("../../impl/api-client-impl");
-const { optimize, getDomainSpecificOpts } = require("../helpers");
+const { optimize, getDomainSpecificOpts, getFontCss, getFontUrls } = require("../helpers");
 const { storyToCacheKey } = require("../../caching");
 const { addCacheHeadersToResult } = require("../../handlers/cdn-caching");
 const { getRedirectUrl } = require("../../../server/redirect-url-helper");
@@ -78,6 +78,12 @@ async function ampStoryPageHandler(
     let relatedStories = [];
 
     if (!story) return next();
+    const fontUrls = getFontUrls(get(ampConfig, ["ampConfig", "fonts"]));
+    const fontCssPromise =
+      fontUrls.length && !get(domainSpecificOpts, ["featureConfig", "fontCss"])
+        ? config.memoizeAsync(`amp-font-css:${fontUrls.join("|")}`, () => getFontCss(fontUrls))
+        : null;
+
     if (ampConfig["related-collection-id"])
       relatedStoriesCollection = await client.getCollectionBySlug(ampConfig["related-collection-id"]);
     if (relatedStoriesCollection && relatedStoriesCollection.items) {
@@ -145,6 +151,10 @@ async function ampStoryPageHandler(
       merge(mergedAdditionalConfig, additionalConfig, fetchedAdditionalConfig);
     }
     const optimizeAmpHtml = get(domainSpecificOpts, ["featureConfig", "optimizeAmpHtml"], true);
+    const fontCss = fontCssPromise ? await fontCssPromise : null;
+    if (typeof fontCss === "string" && fontCss) {
+      set(domainSpecificOpts, ["featureConfig", "fontCss"], fontCss);
+    }
     const ampHtml = ampifyStory({
       story,
       publisherConfig: config.config,
