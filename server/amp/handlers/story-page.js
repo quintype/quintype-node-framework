@@ -59,8 +59,9 @@ async function ampStoryPageHandler(
 
     const getDisableAmpUnit = get(opts, ["disableAmpUnit"], false);
     const disableAmpUnit = typeof getDisableAmpUnit === "function" && opts.disableAmpUnit(story);
-const isVisualStoryTemplate = get(story, ["story-template"]) === "visual-story";
-const skipAmpDisabledCheck = isVisualStory && isVisualStoryTemplate;
+
+    const isVisualStoryTemplate = get(story, ["story-template"]) === "visual-story";
+    const skipAmpDisabledCheck = isVisualStory && isVisualStoryTemplate;
 
     if (disableAmpUnit || (!skipAmpDisabledCheck && (!enableAmp || isAmpDisabled === "true"))) {
       const ampPageBasePath = getAmpPageBasePath(opts, config);
