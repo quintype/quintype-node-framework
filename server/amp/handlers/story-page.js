@@ -60,7 +60,10 @@ async function ampStoryPageHandler(
     const getDisableAmpUnit = get(opts, ["disableAmpUnit"], false);
     const disableAmpUnit = typeof getDisableAmpUnit === "function" && opts.disableAmpUnit(story);
 
-    if (disableAmpUnit || (!isVisualStory && (!enableAmp || isAmpDisabled === "true"))) {
+    const isVisualStoryTemplate = get(story, ["story-template"]) === "visual-story";
+    const skipAmpDisabledCheck = isVisualStory && isVisualStoryTemplate;
+
+    if (disableAmpUnit || (!skipAmpDisabledCheck && (!enableAmp || isAmpDisabled === "true"))) {
       const ampPageBasePath = getAmpPageBasePath(opts, config);
       const redirectUrl = `/${req.params[0]}`.startsWith(ampPageBasePath)
         ? `/${req.params[0]}`.replace(ampPageBasePath, "")
