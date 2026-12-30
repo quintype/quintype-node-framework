@@ -10,8 +10,8 @@
 import { BreakingNews, CLIENT_SIDE_RENDERED, NAVIGATE_TO_PAGE, PAGE_LOADING } from "@quintype/components";
 import { createBrowserHistory } from "history";
 import get from "lodash/get";
-import React from "react";
-import ReactDOM from "react-dom";
+import React, { useEffect } from "react";
+import { createRoot, hydrateRoot } from "react-dom/client";
 import { Provider } from "react-redux";
 import { IsomorphicComponent } from "../isomorphic/component";
 import { makePickComponentSync } from "../isomorphic/impl/make-pick-component-sync";
@@ -181,6 +181,17 @@ export function maybeSetUrl(path, title) {
   }
 }
 
+const rootsByContainer = new WeakMap();
+
+function MountCallback({ callback, children }) {
+  useEffect(() => {
+    if (typeof callback === "function") {
+      callback();
+    }
+  }, []);
+  return children;
+}
+
 /**
  * renderComponent can be used to render a component given the component, container and a redux store.
  * @param {Component} clazz The component to render
@@ -191,7 +202,8 @@ export function maybeSetUrl(path, title) {
  * @param {callback} callback Callback on completion
  */
 export function renderComponent(clazz, container, store, props = {}, callback) {
-  const component = React.createElement(Provider, { store }, React.createElement(clazz, props || {}));
+  const inner = React.createElement(Provider, { store }, React.createElement(clazz, props || {}));
+  const component = callback ? React.createElement(MountCallback, { callback }, inner) : inner;
 
   const containerEle = document.getElementById(container);
 
@@ -200,10 +212,22 @@ export function renderComponent(clazz, container, store, props = {}, callback) {
     return null;
   }
 
-  if (props.hydrate) {
-    return ReactDOM.hydrate(component, containerEle, callback);
+  const existingRoot = rootsByContainer.get(containerEle);
+  if (existingRoot) {
+    existingRoot.render(component);
+    return existingRoot;
   }
-  return ReactDOM.render(component, containerEle, callback);
+
+  if (props.hydrate) {
+    const root = hydrateRoot(containerEle, component);
+    rootsByContainer.set(containerEle, root);
+    return root;
+  }
+
+  const root = createRoot(containerEle);
+  rootsByContainer.set(containerEle, root);
+  root.render(component);
+  return root;
 }
 
 /**
